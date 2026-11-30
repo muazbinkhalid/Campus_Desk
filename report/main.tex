@@ -42,19 +42,19 @@
 \title[CampusDesk: Safety-First Conversational Room Booking]{CampusDesk: A Safety-First, Multimodal Conversational System for University Study-Room Booking with LLM Interpretation and a Transactional Policy Engine}
 \subtitle{\CourseName}
 
-\author{Muaz bin Khalid}
+\author{Muaz bin Khalid (\EnrollMuaz)}
 \affiliation{%
   \institution{\UniversityName}
   \country{\CountryName}}
-\author{Rana Muhammad Ahmed}
+\author{Rana Muhammad Ahmed (\EnrollRana)}
 \affiliation{%
   \institution{\UniversityName}
   \country{\CountryName}}
-\author{Ihtisham Sheraz}
+\author{Ihtisham Sheraz (\EnrollIhtisham)}
 \affiliation{%
   \institution{\UniversityName}
   \country{\CountryName}}
-\author{Mughees Zaeem}
+\author{Mughees Zaeem (\EnrollMughis)}
 \affiliation{%
   \institution{\UniversityName}
   \country{\CountryName}}
@@ -62,7 +62,8 @@
 \renewcommand{\shortauthors}{Khalid, Ahmed, Sheraz, and Zaeem}
 
 \begin{abstract}
-Large language models (LLMs) make it easy to build assistants that understand free-form requests, but they are unreliable decision makers: they hallucinate, can be manipulated by prompt injection, and give no transactional guarantees. These weaknesses matter most when an assistant performs actions with real consequences, such as reserving a shared resource. This report presents \sys, a working prototype for booking university study rooms that confines the LLM to \emph{interpretation} and assigns every consequential decision to a deterministic, transactional policy engine. A student describes a need in text or speech; the model converts it into a schema-validated request; a FastAPI/SQLite engine validates the request against booking rules, versions it, ranks only eligible and free rooms with a configurable policy, and issues an expiring \emph{exact review}. A booking is written only when the student explicitly confirms that exact review, inside a serialized transaction that re-validates availability, rejects stale or duplicate confirmations, and builds the receipt from a read-back of the committed row. The interface adds procedurally generated 3D room models, text-to-speech, and speech input. In our evaluation, 800 concurrent confirmation attempts in 100 races produced exactly one booking per race and no double bookings; 300 stale, expired, conflicting, duplicate, and cross-session confirmations produced no unintended writes; the interpreter extracted all 20 labelled requests exactly, without inventing any value the student had not stated; none of six adversarial prompts produced a booking claim; and server-side speech recognition achieved 1.5\% word error rate across three English accents while rejecting all silent recordings. We discuss the design principles behind these results and the limitations of the prototype.
+\noindent{\sffamily\bfseries\normalsize ABSTRACT}\par\smallskip
+\noindent Large language models (LLMs) make it easy to build assistants that understand free-form requests, but they are unreliable decision makers: they hallucinate, can be manipulated by prompt injection, and give no transactional guarantees. These weaknesses matter most when an assistant performs actions with real consequences, such as reserving a shared resource. This report presents \sys, a working prototype for booking university study rooms that confines the LLM to \emph{interpretation} and assigns every consequential decision to a deterministic, transactional policy engine. A student describes a need in text or speech; the model converts it into a schema-validated request; a FastAPI/SQLite engine validates the request against booking rules, versions it, ranks only eligible and free rooms with a configurable policy, and issues an expiring \emph{exact review}. A booking is written only when the student explicitly confirms that exact review, inside a serialized transaction that re-validates availability, rejects stale or duplicate confirmations, and builds the receipt from a read-back of the committed row. The interface adds procedurally generated 3D room models, text-to-speech, and speech input. In our evaluation, 800 concurrent confirmation attempts in 100 races produced exactly one booking per race and no double bookings; 300 stale, expired, conflicting, duplicate, and cross-session confirmations produced no unintended writes; the interpreter extracted all 20 labelled requests exactly, without inventing any value the student had not stated; none of six adversarial prompts produced a booking claim; and server-side speech recognition achieved 1.5\% word error rate across three English accents while rejecting all silent recordings. We discuss the design principles behind these results and the limitations of the prototype.
 \end{abstract}
 
 \begin{CCSXML}
@@ -108,8 +109,10 @@ Large language models (LLMs) make it easy to build assistants that understand fr
 
 \input{sections/team}
 \input{sections/introduction}
+\input{sections/problem}
 \input{sections/related}
 \input{sections/requirements}
+\input{sections/methodology}
 \input{sections/architecture}
 \input{sections/interpretation}
 \input{sections/engine}

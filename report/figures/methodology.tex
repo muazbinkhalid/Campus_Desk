@@ -1,0 +1,50 @@
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  x=1cm, y=1cm,
+  mstep/.style={card, text width=2.15cm, minimum height=1.35cm, font=\sffamily\scriptsize},
+  snum/.style={circle, fill=#1, text=white, font=\sffamily\scriptsize\bfseries, inner sep=1pt, minimum size=4.4mm},
+  pbox/.style={risk, text width=3.05cm, minimum height=0.68cm, font=\sffamily\scriptsize, align=left, inner sep=3.5pt},
+  sbox/.style={safe, text width=8.15cm, minimum height=0.68cm, font=\sffamily\tiny, align=left, inner sep=3.5pt},
+  chip/.style={rounded corners=2pt, fill=#1, text=white, font=\sffamily\tiny\bfseries, inner sep=2pt},
+]
+  % ===================== Method (top) =====================
+  \draw[zone=electric] (-0.35,-0.35) rectangle (16.35,2.55);
+  \node[ztitle=electric] at (-0.25,2.5) {OUR METHOD};
+  \node[mstep] (m1) at (0.95,0.95)  {\textbf{Analyse}\\ failure modes\\ P1--P7};
+  \node[mstep] (m2) at (3.75,0.95)  {\textbf{Specify}\\ safety invariants\\ I1--I8};
+  \node[mstep, fill=violetsoft, draw=violet!55] (m3) at (6.55,0.95)  {\textbf{Separate authority}\\ LLM interprets;\\ engine decides};
+  \node[mstep, fill=electricsoft, draw=electric!55] (m4) at (9.35,0.95)  {\textbf{Layer safeguards}\\ S1--S7, each\\ independently};
+  \node[mstep] (m5) at (12.15,0.95) {\textbf{Evaluate}\\ experiments\\ RQ1--RQ5};
+  \node[mstep, fill=okgreensoft, draw=okgreen!55] (m6) at (14.95,0.95) {\textbf{Fix \& iterate}\\ defects found in\\ live testing};
+  \foreach \a/\b in {m1/m2,m2/m3,m3/m4,m4/m5,m5/m6} \draw[flow] (\a) -- (\b);
+  \draw[flow, draw=okgreen] (m6.north) -- ++(0,0.4) -| node[lab, above, pos=0.25, text=okgreen] {re-test after every fix} (m4.north);
+  \foreach \m/\n/\c in {m1/1/inkmid,m2/2/inkmid,m3/3/violet,m4/4/electric,m5/5/inkmid,m6/6/okgreen}
+    \node[snum=\c] at (\m.north west) {\n};
+
+  % ===================== Problem -> solution mapping =====================
+  \node[font=\sffamily\scriptsize\bfseries, text=danger, anchor=west] at (-0.3,-0.85) {PROBLEM};
+  \node[font=\sffamily\scriptsize\bfseries, text=okgreen, anchor=west] at (4.2,-0.85) {SAFEGUARD IN \textsc{CampusDesk}};
+  \node[font=\sffamily\scriptsize\bfseries, text=muted, anchor=east] at (16.35,-0.85) {ENFORCED IN};
+
+  \def\rows{%
+    1/Guessing vague details/{\textbf{S1 Ask, never guess.} Every request field is nullable; the engine lists missing fields and the assistant asks (at most two questions per turn). Invalid values are cleared and explained, never adjusted silently.}/Web + Engine,%
+    2/Hallucinated outcomes/{\textbf{S2 Only the engine states results.} The model never sees inventory; the server writes the result sentence from the engine's answer; a booking-claim guard replaces any reply that claims a booking.}/Web,%
+    3/Prompt injection/{\textbf{S3 No authority for the model.} No tools and no write access; output is schema-validated as untrusted data; only an explicit Confirm on an exact review can book.}/Web + Browser,%
+    4/Race conditions/{\textbf{S4 Serialized commit.} Availability is re-checked inside one \texttt{BEGIN IMMEDIATE} transaction, and a database trigger rejects any overlapping booking.}/Engine + DB,%
+    5/Stale confirmations/{\textbf{S5 Versioned, expiring reviews.} Any change to the request bumps its version and supersedes outstanding reviews; reviews expire after five minutes.}/Engine,%
+    6/Duplicate submissions/{\textbf{S6 Idempotent confirmation.} One key per review card; unique offer and key constraints; a repeat returns the original receipt; the button locks while in flight.}/Browser + DB,%
+    7/Speech errors/{\textbf{S7 Speech safeguards.} Silent recordings are not uploaded; Whisper's silence phrases are discarded; misheard building names are mapped to real ones or asked about.}/Browser + Web}
+
+  \foreach \i/\p/\s/\w [count=\k] in \rows {
+    \pgfmathsetmacro{\y}{-1.6 - (\k-1)*1.06}
+    \node[pbox] (P\i) at (1.4,\y) {\textbf{P\i}\ \ \p};
+    \node[sbox] (S\i) at (9.0,\y) {\s};
+    \node[chip=inkmid, anchor=east] at (16.35,\y) {\w};
+    \draw[flow, draw=okgreen] (P\i.east) -- (S\i.west);
+  }
+
+  \node[inkbox, text width=16.3cm, font=\sffamily\small, align=center, inner sep=6pt] at (8.0,-9.45)
+    {\textbf{Result.} The model can only \emph{propose}; a booking is written only by the engine, only after an explicit confirmation of the exact reviewed offer,
+     inside a serialized transaction --- and the receipt is built from the committed row.};
+\end{tikzpicture}}

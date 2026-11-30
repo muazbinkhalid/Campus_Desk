@@ -1,0 +1,13 @@
+\section{Methodology}
+\label{sec:methodology}
+
+Figure~\ref{fig:methodology} shows how we approached the problem. We followed six steps. (1)~We \textbf{analysed} the failure modes of conversational booking (P1--P7, Section~\ref{sec:problem}). (2)~We turned the product rules into eight \textbf{safety invariants} (I1--I8, Table~\ref{tab:invariants}) that any implementation must satisfy. (3)~We \textbf{separated authority} from interpretation: the language model may only propose a structured request and a short reply, while a deterministic engine owns every rule, every piece of state, and every write. (4)~We built a \textbf{layer of safeguards}, S1--S7, one per failure mode, placing each in the component best able to enforce it and backing each invariant with at least two independent mechanisms. (5)~We \textbf{evaluated} the result with experiments designed to break it (Section~\ref{sec:eval}). (6)~We \textbf{fixed and re-tested} every defect that live testing exposed; four such defects are reported in Section~\ref{sec:eval}.
+
+\begin{figure}[t]
+  \input{figures/methodology}
+  \caption{Methodology. Top: the six-step method, with re-testing after every fix. Bottom: each failure mode from Figure~\ref{fig:problem} is addressed by a dedicated safeguard (S1--S7), enforced in the component shown on the right. Together they ensure that the model can only propose, and only an explicit confirmation of an exact review can book.}
+  \Description{Top row: six numbered steps connected by arrows: Analyse failure modes, Specify safety invariants, Separate authority, Layer safeguards, Evaluate, Fix and iterate, with a loop from Fix back to Layer safeguards. Below, seven red problem boxes P1 to P7 each point to a green safeguard box S1 to S7 with a short description, and a dark chip naming where it is enforced: Web, Engine, Browser, or database.}
+  \label{fig:methodology}
+\end{figure}
+
+\paragraph{From problems to safeguards.} The mapping in Figure~\ref{fig:methodology} is deliberately one-to-one so that each risk has an owner. Interpretation problems are handled where language is understood: S1 makes ``unknown'' a valid answer and turns gaps into questions, and S7 filters speech before it becomes a message. Authority problems are handled where state lives: S4--S6 are enforced by the engine and the database, which no model output can bypass, while S2 and S3 ensure that what the student \emph{reads} matches what the engine \emph{did}. The following sections describe the architecture (Section~\ref{sec:architecture}), the interpretation layer (Section~\ref{sec:interpretation}), the engine (Section~\ref{sec:engine}), and the multimodal interface (Sections~\ref{sec:multimodal} and~\ref{sec:interface}) that implement these safeguards.

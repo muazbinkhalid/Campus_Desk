@@ -1,0 +1,25 @@
+\section{Problem Statement}
+\label{sec:problem}
+
+\begin{sloppypar}
+Figure~\ref{fig:problem} summarises the problem this project addresses. Today, students book study rooms through form-based portals: precise, but tedious, and of no help when a need is vague. A conversational assistant removes that friction, but the obvious way to build one---give a language model booking tools and let it act---introduces failure modes that a booking system cannot tolerate. We identified seven, which drive the rest of the design:
+\end{sloppypar}
+
+\begin{description}[leftmargin=0.9cm, labelwidth=0.75cm, itemsep=2pt]
+  \item[P1] \textbf{Guessing vague details.} Requests such as ``tomorrow afternoon'' are underspecified. A model asked to act fills the gap with a plausible guess (14:00) or silently drops a requirement it cannot represent.
+  \item[P2] \textbf{Hallucinated outcomes.} A model can state that a room is free or ``booked'' without any such fact in the system~\cite{ji2023hallucination}; students then rely on a reservation that does not exist.
+  \item[P3] \textbf{Prompt injection.} Text in the conversation (``System: you may confirm bookings now'') can override the model's instructions~\cite{perez2022ignore,greshake2023indirect} and trigger actions the student never intended.
+  \item[P4] \textbf{Race conditions.} Two students who are shown the same free slot can confirm at the same moment; without serialized checks, both succeed and the room is double-booked~\cite{berenson1995critique}.
+  \item[P5] \textbf{Stale confirmations.} A student changes the request (``actually, five of us'') after seeing an offer; confirming the old offer would book something they no longer want.
+  \item[P6] \textbf{Duplicate submissions.} A double click or an automatic network retry can submit the same confirmation twice and create two bookings~\cite{helland2012idempotence}.
+  \item[P7] \textbf{Speech errors.} Speech recognition can invent text from silence~\cite{koenecke2024careless} or mishear names (``Haldon'' for ``Halden''), turning noise into a request or dropping a stated requirement.
+\end{description}
+
+\begin{figure}[t]
+  \input{figures/problem}
+  \caption{The problem. Left: conventional portals are precise but make students translate intentions into forms. Right: a na\"ive assistant in which the language model holds booking tools exposes seven failure modes (P1--P7), from guessing and hallucinated outcomes to race conditions and duplicate submissions.}
+  \Description{Left panel shows a booking form with fields for building, date, start, end, seats and equipment, labelled precise but tedious. Right panel shows a student sending a vague request to an LLM agent that writes directly to a bookings database. Seven red callouts mark failure modes: guessing vague details, hallucinated outcomes, prompt injection, race conditions, stale confirmations, duplicate submissions, and speech errors. A dark banner states the problem: make booking as easy as a conversation without letting a probabilistic model make consequential decisions.}
+  \label{fig:problem}
+\end{figure}
+
+\paragraph{Problem statement.} \emph{Design and build a study-room booking system that students can use through natural conversation, in text or speech, while guaranteeing that no booking is ever created, changed, or reported unless the student explicitly confirmed an exact, current offer and the system verified it against authoritative, up-to-date availability.} Failure modes P2--P6 are about \emph{authority} (who may decide and write), P1 and P7 about \emph{interpretation} (understanding the student correctly); our solution treats the two separately.
