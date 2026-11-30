@@ -6,7 +6,7 @@ Conversational study-room booking prototype for a university semester project.
 
 | Team member | Enrollment No. |
 | --- | --- |
-| Maaz bin Khalid | 01-134241-023 |
+| Muaz bin Khalid | 01-134241-023 |
 | Rana Muhammad Ahmed | 01-134241-039 |
 | Ihtisham Sheraz | 01-134241-016 |
 | Mughees Zaeem | 01-134241-058 |
