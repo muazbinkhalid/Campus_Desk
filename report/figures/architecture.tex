@@ -1,0 +1,75 @@
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  comp/.style={card, text width=#1, font=\sffamily\scriptsize},
+  comp/.default=2.7cm,
+  x=1cm, y=1cm]
+
+  % ---------------- Zones ----------------
+  \draw[zone=inkmid]   (-0.2,-4.55) rectangle (3.4,2.95);
+  \draw[zone=violet]   (4.0,-4.55)  rectangle (9.75,2.95);
+  \draw[zone=electric] (10.3,-4.55) rectangle (14.1,2.95);
+  \draw[zone=muted]    (4.0,3.45)   rectangle (9.75,5.15);
+  \node[ztitle=inkmid, anchor=south west]   at (-0.1,-4.5) {BROWSER (untrusted)};
+  \node[ztitle=violet, anchor=south west]   at (4.1,-4.5)  {NEXT.JS SERVER (holds model keys)};
+  \node[ztitle=electric, anchor=south west] at (10.4,-4.5) {POLICY ENGINE (authoritative)};
+  \node[ztitle=muted, anchor=north west]    at (4.1,5.1)   {EXTERNAL MODEL PROVIDERS};
+
+  % ---------------- Browser ----------------
+  \node[comp] (dash)  at (1.6,2.15)  {\textbf{Dashboard \& rooms}\\ 3D dioramas (lazy WebGL)};
+  \node[comp] (chat)  at (1.6,0.75)  {\textbf{Chat panel}\\ transcript, suggestions};
+  \node[comp, fill=electricsoft, draw=electric!55] (cards) at (1.6,-0.65) {\textbf{Review \& receipt cards}\\ explicit Confirm button};
+  \node[comp] (voice) at (1.6,-2.05) {\textbf{Voice I/O}\\ MediaRecorder $\cdot$ TTS};
+  \node[comp, fill=warnsoft, draw=warn!50] (insp) at (1.6,-3.45) {\textbf{Developer inspector}\\ policy, scores, conflicts};
+
+  % ---------------- Next.js ----------------
+  \node[comp=2.25cm] (ssr)  at (5.4,2.15)  {\textbf{Server pages}\\{\tiny SSR room \& booking data}};
+  \node[comp=2.25cm] (api1) at (5.4,0.75)  {\texttt{/api/assistant}};
+  \node[comp=2.25cm] (api2) at (5.4,-0.65) {\texttt{/api/booking/*}\\{\tiny review $\cdot$ confirm}};
+  \node[comp=2.25cm] (api3) at (5.4,-2.05) {\texttt{/api/transcribe}};
+  \node[comp=2.25cm, fill=warnsoft, draw=warn!50] (api4) at (5.4,-3.45) {\texttt{/api/inspector/*}\\{\tiny env-gated}};
+  \node[comp=1.75cm, fill=violetsoft, draw=violet!55] (interp) at (8.0,2.15)  {\textbf{Interpreter}\\{\tiny schema $\cdot$ claim guard}};
+  \node[comp=1.75cm] (sess)  at (8.0,0.05) {\textbf{Engine client}\\{\tiny session cookie, CSRF}};
+  \node[comp=1.75cm] (stt)   at (8.0,-2.05) {\textbf{Transcriber}\\{\tiny silence filter}};
+
+  % ---------------- External ----------------
+  \node[comp=1.45cm, fill=violetsoft, draw=violet!55] (claude)  at (5.0,4.2) {\textbf{Claude}\\{\tiny default LLM}};
+  \node[comp=1.45cm, fill=violetsoft, draw=violet!55] (groq)    at (6.9,4.2) {\textbf{Groq}\\{\tiny gpt-oss-120b}};
+  \node[comp=1.45cm, fill=violetsoft, draw=violet!55] (whisper) at (8.8,4.2) {\textbf{Whisper}\\{\tiny large-v3-turbo}};
+
+  % ---------------- Engine ----------------
+  \node[comp=3.3cm, fill=electricsoft, draw=electric!55] (fast) at (12.2,2.15) {\textbf{FastAPI}\\{\tiny token-authenticated REST}};
+  \node[comp=1.5cm] (rules)  at (11.3,0.75) {\textbf{Rules}\\{\tiny hours, limits}};
+  \node[comp=1.5cm] (policy) at (13.1,0.75) {\textbf{Ranking}\\{\tiny 3 policies}};
+  \node[comp=3.3cm, fill=ink, text=white, draw=ink] (confirm) at (12.2,-0.65) {\textbf{Offers \& confirmation}\\{\tiny\color{white!80} versioned $\cdot$ expiring $\cdot$ idempotent}};
+  \node[cylinder, shape border rotate=90, aspect=0.22, draw=okgreen!70, fill=okgreensoft, minimum width=2.9cm, minimum height=1.3cm, align=center, font=\sffamily\scriptsize] (db) at (12.2,-2.45) {\textbf{SQLite (WAL)}\\{\tiny overlap trigger}};
+  \node[lab, align=center] at (12.2,-3.55) {rooms $\cdot$ sessions $\cdot$ offers\\ bookings $\cdot$ audit log};
+
+  % ---------------- Edges ----------------
+  \draw[dflow] (dash) -- (ssr);
+  \draw[flow] (chat) -- (api1);
+  \draw[flow] (cards) -- (api2);
+  \draw[flow] (voice) -- (api3);
+  \draw[flow] (insp) -- (api4);
+
+  \draw[flow] (api1.east) -- (interp.south west);
+  \draw[flow] (interp.north) ++(-0.35,0) |- ++(0,0.45) -| (claude.south);
+  \draw[flow, dashed] (interp.north) ++(0.1,0) -- ++(0,0.55) -| (groq.south);
+  \draw[flow] (api1) -- (sess);
+  \draw[flow] (api2.east) -- (sess.south west);
+  \draw[dflow] (ssr.east) ++(0,-0.25) -- ++(0.35,0) |- (sess.west);
+  \draw[flow] (api3) -- (stt);
+  \draw[flow] (stt.east) -- (9.3,-2.05) -- (9.3,3.2) -| (whisper.south);
+
+  \draw[flow] (sess.east) -- (10.0,0.05) |- (fast.west);
+  \node[lab, rotate=90, anchor=south, fill=white, inner sep=1pt] at (10.0,0.75) {shared token};
+  \draw[flow] (api4.east) -- (10.0,-3.45) |- (confirm.west);
+  \draw[flow] (fast) -- (rules);
+  \draw[flow] (fast) -- (policy);
+  \draw[flow] (rules) -- (confirm);
+  \draw[flow] (policy) -- (confirm);
+  \draw[flow] (confirm) -- node[lab, right] {\texttt{BEGIN IMMEDIATE}} (db);
+
+  % Legend
+  \node[lab, anchor=north west] at (-0.1,-4.75) {\textcolor{electric}{\rule{6pt}{6pt}} authority \quad \textcolor{violet}{\rule{6pt}{6pt}} model interpretation \quad \textcolor{warn}{\rule{6pt}{6pt}} developer only \quad dashed: server-side rendering / alternative provider};
+\end{tikzpicture}}

@@ -1,0 +1,20 @@
+\section{Multimodal Interaction}
+\label{sec:multimodal}
+
+\sys accepts speech as well as text and can read every reply aloud. Both modalities feed the same dialogue pipeline, so speech changes how a request is entered, never what it is allowed to do. Figure~\ref{fig:voice} summarises the speech paths.
+
+\begin{figure}[t]
+  \input{figures/voice}
+  \caption{Speech input and output. Recordings are gated for silence in the browser, validated and transcribed on the server, and filtered for known Whisper hallucinations before they become an ordinary user message. When the server has no transcription key, the browser's own recogniser is used instead. Replies, reviews, and receipts can be spoken with on-device synthesis; starting a recording stops playback.}
+  \Description{Top row: Microphone, MediaRecorder, Silence gate, /api/transcribe, Whisper, Hallucination filter, connected left to right. A dashed fallback from the microphone goes to Browser recognition. Both paths lead to a User message box, which leads down to Speech synthesis for the reply. A red dashed arrow shows that recording stops speech synthesis.}
+  \label{fig:voice}
+\end{figure}
+
+\subsection{Speech input}
+The microphone button sits next to \emph{Send} in the chat composer. Pressing it starts a \texttt{MediaRecorder} capture (Opus in WebM, or MP4/AAC on Safari) with echo cancellation and noise suppression; a status strip shows a pulsing indicator, a timer (with a 60-second cap), a live level meter, and \emph{Cancel}/\emph{Done} buttons. Escape cancels without sending anything. The recording is uploaded to \texttt{/api/transcribe}, which enforces the same-origin rule and a rate limit, accepts only audio MIME types up to 10\,MB, and calls Groq's hosted \texttt{whisper-large-v3-turbo}~\cite{radford2023whisper,groqdocs} with the language set to English and a short vocabulary prompt listing the campus buildings and room features. The transcript is then submitted exactly like typed text and is marked with a small ``Voice'' badge. When no transcription key is configured, the browser's \texttt{SpeechRecognition} interface~\cite{webspeechapi} is used instead and interim words appear in the input field as the student speaks; if neither is available, the button is hidden.
+
+\subsection{Defending against recognition hallucinations}
+Whisper is known to produce fluent text from silence~\cite{koenecke2024careless}. We confirmed this on our deployment: three seconds of digital silence were transcribed as ``Thank you.'' (or ``The'' when the vocabulary prompt was present), and the provider's per-segment no-speech probability was $0.0$ for that segment, so the usual filter did not help. Sent as a message, such text would start a spurious conversation turn. We added two independent defences. In the browser, the level meter records the peak signal level; a recording whose peak never exceeds $0.05$ (on a 0--1 scale) is not uploaded, and the student is asked to check the microphone. On the server, a transcript that consists only of a known silence phrase (``thank you'', ``thanks for watching'', ``you'', ``the'', and similar) is treated as no speech and returns a ``didn't catch that'' message. Longer transcripts that merely contain these words are unaffected.
+
+\subsection{Speech output}
+Every assistant reply, review card, and receipt has a read-aloud button, and a header toggle reads new messages automatically; the preference is remembered per browser. Synthesis uses the on-device Web Speech API~\cite{webspeechapi}, so it needs no key, costs nothing, and sends no text off the device. Spoken text is generated from the same structured data as the cards---for example, suggestions are read as ``Options: Collaboration Studio 310, 6 seats; \ldots'' and receipt codes are spelled out character by character---so speech is never a paraphrase that could drift from what is shown. Controls are hidden when the browser lacks speech synthesis.

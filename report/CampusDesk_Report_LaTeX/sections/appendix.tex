@@ -1,0 +1,55 @@
+\section{API Reference}
+\label{app:api}
+
+\begin{table}[!ht]
+  \caption{HTTP interfaces. Browser-facing routes are served by Next.js; engine routes require the \texttt{X-CampusDesk-Token} header.}
+  \label{tab:api}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l l X@{}}
+    \toprule
+    \textbf{Method} & \textbf{Route} & \textbf{Purpose} \\
+    \midrule
+    \multicolumn{3}{@{}l}{\textit{Web tier (browser-facing)}} \\
+    POST & \texttt{/api/assistant} & One chat turn: transcript in, typed turn out (reply, status, missing, issues, suggestions, version). \\
+    GET & \texttt{/api/assistant} & Provider configuration probe (no model call). \\
+    POST & \texttt{/api/booking/review} & Create an exact review (offer) for a candidate room. \\
+    POST & \texttt{/api/booking/confirm} & Confirm an offer with an idempotency key; returns a receipt or a typed stale error. \\
+    POST/GET & \texttt{/api/transcribe} & Upload audio for transcription / availability probe. \\
+    * & \texttt{/api/inspector/*} & Developer inspector (state, policy, simulate conflict, reset); 404 unless enabled. \\
+    \midrule
+    \multicolumn{3}{@{}l}{\textit{Engine}} \\
+    GET & \texttt{/v1/rooms} & Inventory with current status (available, in use, closed). \\
+    POST/GET & \texttt{/v1/sessions[/\{id\}]} & Create or read a conversation session (request draft and version). \\
+    PUT & \texttt{/v1/sessions/\{id\}/request} & Validate, version, and evaluate a proposed request. \\
+    POST & \texttt{/v1/sessions/\{id\}/reset} & Clear the request and supersede outstanding reviews. \\
+    POST & \texttt{/v1/sessions/\{id\}/offers} & Create an exact review for a room. \\
+    POST & \texttt{/v1/offers/\{id\}/confirm} & The only booking write (Algorithm~\ref{alg:confirm}). \\
+    GET & \texttt{/v1/students/\{id\}/bookings} & Receipts read back from committed bookings. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Configuration and Reproduction}
+\label{app:repro}
+
+\begin{sloppypar}
+\paragraph{Environment.} The engine reads \texttt{CAMPUSDESK\_API\_TOKEN}, \texttt{CAMPUS\_TIMEZONE}, \texttt{CAMPUSDESK\_DB}, \texttt{CAMPUSDESK\_OFFER\_TTL\_SECONDS}, and \texttt{CAMPUSDESK\_INSPECTOR}. The web tier reads \texttt{ANTHROPIC\_API\_KEY} or \texttt{LLM\_PROVIDER=groq} with \texttt{GROQ\_API\_KEY} (also used for transcription), \texttt{CAMPUSDESK\_API\_URL}, the same \texttt{CAMPUSDESK\_API\_TOKEN}, \texttt{CAMPUS\_TIMEZONE}, and \texttt{INSPECTOR\_ENABLED}.
+\end{sloppypar}
+
+\paragraph{Running.}
+\begin{lstlisting}[language=bash]
+cd backend && python3 -m venv .venv
+.venv/bin/pip install -r requirements-dev.txt
+cp .env.example .env            # set CAMPUSDESK_API_TOKEN
+.venv/bin/uvicorn --factory app.main:create_app --port 8000
+cd ../web && npm install && cp .env.example .env.local && npm run dev
+\end{lstlisting}
+
+\paragraph{Tests and evaluation.}
+\begin{lstlisting}[language=bash]
+cd web && npm run typecheck && npm run lint && npm test && npm run build
+cd backend && .venv/bin/python -m pytest
+backend/.venv/bin/python report/eval/engine_eval.py  # RQ1, RQ5
+node report/eval/nlu_eval.mjs                        # RQ2, RQ3
+python3 report/eval/voice_eval.py                    # RQ4 (macOS)
+\end{lstlisting}

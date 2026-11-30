@@ -1,0 +1,34 @@
+\section{Requirements and Design Principles}
+\label{sec:requirements}
+
+\subsection{Functional requirements}
+The prototype had to (F1)~accept free-form requests in text and speech; (F2)~ask for missing or ambiguous details instead of guessing; (F3)~propose rooms that satisfy every stated requirement from a simulated inventory; (F4)~show an exact, time-limited review of one offer; (F5)~book only on explicit confirmation of that offer; (F6)~issue a verifiable receipt and list the student's bookings; (F7)~provide a developer/demo inspector for policy selection and contention scenarios; and (F8)~present all of this through a polished, responsive interface suitable for a live demonstration, including 3D room visualisation and spoken replies.
+
+\subsection{Non-functional requirements}
+Secrets such as model API keys must remain on the server (N1). The interface must stay usable without WebGL, without JavaScript-heavy features, and with reduced-motion preferences (N2). The engine must remain correct under concurrent use and client retries (N3). Business logic must not be duplicated between frontend and backend (N4). The system must run from a clean checkout with documented commands and must be covered by automated tests (N5).
+
+\subsection{Safety invariants}
+We distilled the product rules into eight invariants. Table~\ref{tab:invariants} lists them together with the mechanism that enforces each one and the tests that check it.
+
+\begin{table}[t]
+  \caption{Safety invariants and how \sys enforces them. ``Engine'' refers to the FastAPI/SQLite policy engine; ``Web'' to the Next.js server.}
+  \label{tab:invariants}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l X X@{}}
+    \toprule
+    \textbf{ID} & \textbf{Invariant} & \textbf{Enforcement} \\
+    \midrule
+    I1 & No booking is written except by explicit confirmation of an exact reviewed offer. & Only \texttt{confirm\_offer} inserts student bookings; the LLM has no tools; chat ``book it'' is answered with guidance (Web). \\
+    I2 & Suggestions, menu selections, and review cards are not bookings. & Candidates and offers are separate tables from bookings; UI labels ``Review --- not booked yet''. \\
+    I3 & Availability is re-validated at commit. & Overlap check inside \texttt{BEGIN IMMEDIATE}, plus a \texttt{BEFORE INSERT} trigger (Engine). \\
+    I4 & A stale confirmation produces no booking write. & Version, expiry, status, and session checks before insert; failures only update offer status. \\
+    I5 & Requirements are never silently relaxed or substituted. & Candidates must satisfy every requirement; empty results yield \texttt{no\_match}; invalid fields are cleared and explained. \\
+    I6 & A corrected request invalidates the old review. & Any change to the request increments its version and supersedes active offers. \\
+    I7 & Duplicate confirmations cannot double-book. & Unique \texttt{offer\_id} and idempotency key; replay returns the original receipt. \\
+    I8 & A receipt exists only after commit and read-back. & Receipt built by a \texttt{SELECT} of the committed row after \texttt{COMMIT}. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Design principles}
+Four principles guided the design. \textbf{(P1) Interpretation is not authority:} model output is treated as untrusted data and validated as such. \textbf{(P2) One source of truth:} rules, availability, request state, and bookings live only in the engine; the web tier and browser hold no business logic (N4). \textbf{(P3) Defence in depth:} each invariant has at least two independent safeguards, for example application checks \emph{and} a database trigger for I3. \textbf{(P4) Honest interfaces:} every state the student sees is labelled for what it is, and every failure says plainly that nothing was booked.

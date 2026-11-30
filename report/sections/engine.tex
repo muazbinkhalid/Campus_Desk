@@ -1,0 +1,109 @@
+\section{The Booking and Policy Engine}
+\label{sec:engine}
+
+The engine is a FastAPI service (about 1{,}100 lines of Python) over a single SQLite database in write-ahead-logging mode. It owns every rule and every piece of state that matters for correctness. All endpoints except \texttt{/health} require a shared token compared in constant time, and inspector endpoints are additionally disabled unless explicitly enabled.
+
+\subsection{Data model}
+Figure~\ref{fig:er} shows the schema. \textbf{Sessions} hold the student's current request draft and its \emph{version}. \textbf{Offers} are exact reviews: a specific room, date, and time window, bound to the request version that produced them, with a lifecycle status and an expiry time. \textbf{Bookings} hold both student bookings and simulated bookings by other students; uniqueness constraints on \texttt{offer\_id}, \texttt{idempotency\_key}, and \texttt{receipt\_code} make duplicates impossible, and a \texttt{BEFORE INSERT} trigger aborts any booking that overlaps an existing booking of the same room. An append-only audit log records request updates, offers, confirmations, rejections, and policy changes for the inspector.
+
+\begin{figure}[t]
+  \input{figures/er}
+  \caption{Engine data model. Offers (exact reviews) are separate from bookings; a booking references at most one offer. Uniqueness constraints and an overlap trigger enforce I3 and I7 at the database level.}
+  \Description{Entity-relationship diagram with tables rooms, sessions, offers, bookings, audit log, and settings. Rooms and sessions each relate one-to-many to offers; rooms relate one-to-many to bookings; an offer relates to zero or one booking. A red note describes the overlap trigger on bookings.}
+  \label{fig:er}
+\end{figure}
+
+\subsection{Booking rules and request validation}
+Table~\ref{tab:rules} lists the rules. Validation never adjusts a value silently: a field that breaks a rule is \emph{cleared} so that the conversation asks for it again, and a human-readable issue explains why (for example, ``2026-11-20 has already passed. Which upcoming day would you like?''). This is how I5 is preserved at the level of individual fields.
+
+\begin{table}[t]
+  \caption{Booking rules enforced by the engine (\texttt{policy.py}).}
+  \label{tab:rules}
+  \small
+  \begin{tabular}{@{}ll@{}}
+    \toprule
+    \textbf{Rule} & \textbf{Value} \\
+    \midrule
+    Opening hours & 08:00--22:00 (a booking must end by closing) \\
+    Start times & quarter-hour boundaries; not in the past \\
+    Duration & 30\,min to 4\,h, in 15-minute steps \\
+    Booking horizon & today to 14 days ahead \\
+    Group size & 1--40, and no larger than the room's capacity \\
+    Building, features & must exist in the inventory; features must all be present \\
+    Review lifetime & 300\,s (configurable) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Request versioning}
+Each validated request is compared with the stored one. If anything differs, the version is incremented, the new request is stored, and every active offer of that session is marked \emph{superseded} in the same transaction (I6). The browser receives the new version and greys out suggestions and review cards that belong to older versions; the engine independently refuses to confirm them. A new conversation resets the request, which also supersedes any outstanding review.
+
+\subsection{Candidates and ranking policies}
+When a request is complete, the engine considers every room. A room is \emph{eligible} if its capacity is at least the group size, it is in the requested building (if any), and it has every requested feature; it is \emph{available} if no booking overlaps the requested interval. Only eligible and available rooms become candidates, so a ranking policy can reorder rooms but never make an ineligible room eligible. Let $c$ be capacity, $a$ attendees, $e$ the number of extra features beyond those requested, and $m$ the minutes already booked in that room on that day. The three policies score candidates as
+\begin{align}
+  \textsc{BestFit}     &= 100 - 10\,(c - a) - 2e, \\
+  \textsc{SpreadLoad}  &= 100 - m/10 - (c - a), \\
+  \textsc{FeatureRich} &= 50 + 10e - (c - a).
+\end{align}
+\textsc{BestFit} (the default) preserves large rooms for large groups; \textsc{SpreadLoad} distributes use across rooms; \textsc{FeatureRich} favours well-equipped rooms. Scores are returned only to the inspector, together with the reason each excluded room was excluded (``seats 1'', ``missing quiet'', ``already booked for this slot''). The student sees the top six candidates in policy order without scores.
+
+\subsection{Simulated occupancy}
+All inventory is simulated. To make availability realistic and demonstrations repeatable, the engine generates other students' bookings for a day the first time that day is queried: for each room, a pseudo-random generator seeded by a hash of the room identifier and the date places zero to three blocks of 60--120 minutes. The generation is deterministic, so the same day always looks the same, and it is idempotent, recorded in a \texttt{simulated\_days} table. Students never see these bookings, only their effect on availability.
+
+\subsection{Offers: the exact review}
+Choosing \emph{Review} on a suggestion creates an offer. The engine re-validates the stored request against the current time, recomputes the candidates, and refuses the offer if the room is no longer a valid candidate. It then supersedes any other active offer for the session---one live review per conversation---and stores the new offer with the current request version and an expiry time. The review card shows the exact room, location, date, time window, group size, and features, with a live countdown and the explicit statement that nothing is booked yet. Figure~\ref{fig:states} shows the offer lifecycle.
+
+\begin{figure}[t]
+  \input{figures/states}
+  \caption{Offer (exact review) lifecycle. Only the transition to \emph{consumed} writes a booking. All other transitions record the reason and leave the bookings table untouched. Re-submitting the same confirmation key on a consumed offer replays the original receipt.}
+  \Description{State machine with an initial node leading to state active. From active, arrows lead to consumed (explicit confirm, the only path that writes a booking), superseded (request changed, new review, conversation cleared, version mismatch), expired (TTL elapsed or start passed), and rejected (slot taken, capacity changed). A self-loop on consumed replays the receipt for the same key.}
+  \label{fig:states}
+\end{figure}
+
+\subsection{Confirmation protocol}
+Algorithm~\ref{alg:confirm} and Figure~\ref{fig:sequence} give the confirmation protocol, the only code path that creates a student booking. The whole check-then-write sequence runs inside one \texttt{BEGIN IMMEDIATE} transaction. In SQLite this acquires the database's reserved write lock before the first read, so no other writer can change availability between the check and the insert; concurrent confirmations are serialized, not interleaved~\cite{sqlitewal}. Even so, the insert is also protected by the overlap trigger, so correctness does not rest on a single mechanism (P3).
+
+\begin{algorithm}[t]
+  \caption{\textsc{ConfirmOffer}$(o, s, k, t)$ --- offer $o$, session $s$, idempotency key $k$, time $t$}
+  \label{alg:confirm}
+  \small
+  \begin{algorithmic}[1]
+    \State \textbf{begin immediate transaction}
+    \If{$o$ does not exist \textbf{or} $o.\mathit{session} \neq s$} \State \Return \textsc{NotFound} \EndIf
+    \If{$o.\mathit{status} = \textit{consumed}$}
+      \If{$\mathit{booking}(o).\mathit{key} = k$} \State \Return receipt of $\mathit{booking}(o)$ \Comment{idempotent replay}
+      \Else \State \Return \textsc{AlreadyConfirmed} \EndIf
+    \EndIf
+    \If{$o.\mathit{status} \neq \textit{active}$} \State \Return \textsc{Stale}$(o.\mathit{status})$ \EndIf
+    \If{$t \geq o.\mathit{expires}$ \textbf{or} $t \geq o.\mathit{start}$} \State $f \gets$ \textit{expired}
+    \ElsIf{$o.\mathit{version} \neq \mathit{version}(s)$} \State $f \gets$ \textit{superseded}
+    \ElsIf{$\mathit{capacity}(o.\mathit{room}) < o.\mathit{attendees}$} \State $f \gets$ \textit{room\_changed}
+    \ElsIf{$\exists$ booking overlapping $(o.\mathit{room}, o.\mathit{date}, o.\mathit{start}, o.\mathit{end})$} \State $f \gets$ \textit{slot\_taken}
+    \EndIf
+    \If{$f$ is set}
+      \State update $o.\mathit{status}$ and reason; \textbf{commit} \Comment{no booking row}
+      \State \Return \textsc{Stale}$(f)$
+    \EndIf
+    \State insert booking$(o, k, \mathit{receipt\_code})$ \Comment{trigger re-checks overlap}
+    \State $o.\mathit{status} \gets$ \textit{consumed}; \textbf{commit}
+    \State $r \gets$ \textsc{Select} committed booking \Comment{read-back}
+    \State \Return receipt built from $r$
+  \end{algorithmic}
+\end{algorithm}
+
+\begin{figure}[t]
+  \input{figures/sequence}
+  \caption{Confirmation sequence. The engine performs all checks and the write inside one serialized transaction and builds the receipt from a read-back of the committed row. If any check fails, only the offer's status changes, and the student is told that nothing was booked.}
+  \Description{Sequence diagram with lifelines for Student, Browser, Next.js server, Policy engine, and SQLite. The student presses Confirm; the browser posts to the Next.js server, which forwards with a token to the engine; the engine begins an immediate transaction, runs six checks, inserts the booking, marks the offer consumed, commits, reads the row back, and returns a receipt that the browser renders. An alternative frame shows that a failed check only updates the offer status and returns 409 to the student.}
+  \label{fig:sequence}
+\end{figure}
+
+\begin{sloppypar}
+\paragraph{Idempotency.} The browser generates one random key per review card and reuses it if the student retries after a transient error. A retry with the same key returns the original receipt (\texttt{replayed=true}); a second confirmation with a different key is rejected as \texttt{already\_confirmed}. The browser also disables the button while a request is in flight and guards against double clicks before React re-renders.
+\end{sloppypar}
+
+\paragraph{Receipts.} Receipt codes have the form \texttt{CD-YYMMDD-XXXXXX}, with six random hexadecimal characters. The receipt returned to the browser is built from a \texttt{SELECT} of the committed booking joined with its room---never from the request that asked for it (I8). The student's \emph{My bookings} page is likewise read from the engine.
+
+\begin{sloppypar}
+\paragraph{Failure semantics.} Every failure path ends in one of a small set of typed outcomes (\texttt{offer\_superseded}, \texttt{offer\_expired}, \texttt{slot\_taken}, \texttt{room\_changed}, \texttt{already\_confirmed}, \texttt{offer\_not\_found}), each with a message that says explicitly that nothing was booked. The browser shows these on the review card and disables its Confirm button; a transient network error instead keeps the card live and offers a retry with the same key.
+\end{sloppypar}

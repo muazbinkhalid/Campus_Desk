@@ -1,0 +1,22 @@
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  ent/.style={rectangle split, rectangle split parts=2, draw=#1!60, rounded corners=3pt, line width=0.6pt,
+    rectangle split part fill={#1!16, white}, font=\sffamily\tiny, align=left, text width=3.05cm, inner sep=3.5pt},
+  rel/.style={line width=0.7pt, draw=inklight},
+  card1/.style={font=\sffamily\tiny, text=muted, fill=white, inner sep=1pt},
+  x=1cm,y=1cm]
+  \node[ent=electric] (rooms) at (0,0) {\textbf{\scriptsize rooms}\nodepart{two}\textbf{id} PK\\ name, building, floor\\ capacity \textit{CHECK $>$ 0}\\ features (JSON)\\ summary, layout, tone};
+  \node[ent=violet] (sessions) at (8.4,0) {\textbf{\scriptsize sessions}\nodepart{two}\textbf{id} PK\\ student\_id\\ request (JSON draft)\\ \textbf{version} \textit{(bumped on change)}\\ created\_at, updated\_at};
+  \node[ent=warn] (offers) at (4.2,-0.3) {\textbf{\scriptsize offers} \textit{(exact reviews)}\nodepart{two}\textbf{id} PK\\ session\_id FK, room\_id FK\\ \textbf{request\_version}\\ date, start\_min, end\_min\\ attendees, features\\ \textbf{status} \{active, superseded,\\ \hspace*{6pt}expired, rejected, consumed\}\\ status\_reason, expires\_at\\ booking\_id};
+  \node[ent=okgreen] (bookings) at (2.1,-4.2) {\textbf{\scriptsize bookings}\nodepart{two}\textbf{id} PK, room\_id FK\\ date, start\_min, end\_min\\ attendees, student\_id\\ source \{student, simulated\}\\ \textbf{offer\_id} UNIQUE\\ \textbf{idempotency\_key} UNIQUE\\ receipt\_code UNIQUE, created\_at};
+  \node[ent=muted] (audit) at (6.4,-4.2) {\textbf{\scriptsize audit\_log}\nodepart{two}id, at, event, detail (JSON)};
+  \node[ent=muted] (settings) at (9.6,-4.2) {\textbf{\scriptsize settings / simulated\_days}\nodepart{two}policy (active ranking)\\ dates with simulated load};
+
+  \draw[rel] (rooms.east) -- node[card1, above, pos=0.2] {1} node[card1, above, pos=0.8] {*} (offers.west);
+  \draw[rel] (sessions.west) -- node[card1, above, pos=0.2] {1} node[card1, above, pos=0.8] {*} (offers.east);
+  \draw[rel] (rooms.south) |- node[card1, right, pos=0.1] {1} node[card1, above, pos=0.9] {*} (bookings.west);
+  \draw[rel, dashed] (offers.south) |- node[card1, right, pos=0.15] {1} node[card1, above, pos=0.9] {0..1} (bookings.east);
+
+  \node[risk, font=\sffamily\tiny, text width=3.5cm, anchor=north] at (2.1,-6.05) {\textbf{TRIGGER} \texttt{bookings\_no\_overlap}: abort an insert that overlaps an existing booking of the same room};
+\end{tikzpicture}}

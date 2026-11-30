@@ -1,0 +1,19 @@
+\centering
+\begin{tikzpicture}
+\begin{axis}[cdplot,
+  xbar stacked, width=0.72\linewidth, height=5.4cm, bar width=8pt,
+  xmin=0, xmax=100, xlabel={share of confirmation attempts (\%)},
+  ytick={0,...,6}, y dir=reverse, ymin=-0.6, ymax=6.6,
+  yticklabels={{Concurrent race (800)},{Superseded (50)},{Expired (50)},{Slot taken (50)},{Duplicate, same key (50)},{Duplicate, new key (50)},{Foreign session (50)}},
+  yticklabel style={font=\sffamily\scriptsize, text=ink},
+  ymajorgrids=false, xmajorgrids,
+  legend style={at={(0.5,1.03)}, anchor=south, legend columns=3, /tikz/every even column/.append style={column sep=8pt}},
+  clip=false]
+  \addplot[fill=okgreen, draw=none] coordinates {(12.5,0) (0,1) (0,2) (0,3) (0,4) (0,5) (0,6)};
+  \addplot[fill=electric!75, draw=none] coordinates {(87.5,0) (100,1) (100,2) (100,3) (0,4) (100,5) (100,6)};
+  \addplot[fill=violet!70, draw=none] coordinates {(0,0) (0,1) (0,2) (0,3) (100,4) (0,5) (0,6)};
+  \legend{booked (one per race),safely rejected (no write),replayed original receipt}
+  \pgfplotsinvokeforeach{0,...,6}{
+    \node[font=\sffamily\scriptsize\bfseries, text=okgreen, anchor=west] at (axis cs:101,#1) {0 unexpected writes};}
+\end{axis}
+\end{tikzpicture}

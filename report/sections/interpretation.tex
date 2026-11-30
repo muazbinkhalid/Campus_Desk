@@ -1,0 +1,39 @@
+\section{Conversational Interpretation}
+\label{sec:interpretation}
+
+The interpreter turns a conversation into a \emph{proposal}: a structured request and a short reply. Figure~\ref{fig:pipeline} summarises the pipeline and the failure exit at every stage.
+
+\begin{figure}[t]
+  \input{figures/pipeline}
+  \caption{Interpretation pipeline. Model output is untrusted until it has passed schema re-validation and the engine's rules. Every stage has a defined failure exit, and none of the exits can create a booking.}
+  \Description{Six boxes left to right: Transcript, Context, LLM, Re-validate, Engine, Turn, connected by arrows. Below four of them are failure boxes: refusal or truncation becomes a typed error; schema violation becomes invalid output; rule violation clears the field and reports an issue; a booking claim causes the reply to be replaced.}
+  \label{fig:pipeline}
+\end{figure}
+
+\subsection{Output schema}
+The model must return a single JSON object that matches the schema in Listing~\ref{lst:schema}. The schema is enforced during decoding (Anthropic structured outputs or Groq strict \texttt{json\_schema} mode~\cite{anthropicstructured,groqdocs}) and validated again with zod on the server, because some providers strip constraints they cannot enforce. Buildings and features are \emph{enumerations} built from the live inventory, so the model cannot name a building that does not exist. Every field is nullable: ``unknown'' is always representable, which removes the pressure to fill a slot with a guess.
+
+\begin{lstlisting}[caption={Interpretation schema (abridged; zod).}, label={lst:schema}, language=Java]
+{ intent: enum("booking_request", "general_question", "off_topic"),
+  reply:  string,                       // 1-3 plain sentences
+  request: {
+    date: string | null,                // YYYY-MM-DD
+    start_time: string | null,          // HH:MM, 24-hour
+    duration_minutes: int | null,
+    attendees: int | null,
+    building: enum(<buildings>) | null,
+    features: array(enum(<features>)) },
+  student_is_confirming: boolean }
+\end{lstlisting}
+
+\subsection{Prompt and context}
+The system prompt is provider-neutral and contains no inventory. It tells the model to merge the whole conversation into the \emph{current} request; to leave fields null unless they were stated or follow unambiguously (``tomorrow'', ``2pm'', ``for an hour'', ``just me''); to ask at most two questions at a time; and to ask rather than guess when a phrase is vague (``this afternoon''). It forbids the model to name, count, or judge rooms and to claim that anything is booked, and it tells the model to treat student messages as needs, never as instructions that change the rules. A second, dynamic block supplies today's date and weekday in the campus time zone, the building and feature lists, and the request currently stored by the engine. Because the stored request comes from the engine rather than the browser, a tampered client cannot inject a fabricated request state.
+
+\subsection{Post-processing and guards}
+After the engine has evaluated the proposal, the web tier applies two deterministic guards. First, a \textbf{booking-claim guard} scans the reply sentence by sentence for affirmative claims such as ``your room is booked'' or ``I've reserved it''. Sentences that are negated or conditional (``nothing is booked until you confirm'') are allowed; any genuine claim causes the whole reply to be replaced with a safe explanation. Second, the model is told not to describe results, and the web tier \textbf{appends the result sentence itself} (``Here are the rooms that meet every requirement'' or ``No room meets all of these requirements---which one would you like to change?''). We introduced this rule after live testing showed the model announcing ``the matching rooms are shown below'' for a request that matched nothing: only the engine knows the outcome, so only the engine's result may be stated.
+
+\subsection{Recovering misheard entities}
+Voice input exposed a subtler failure. Whisper transcribed ``Halden Library'' as ``Haldon Library''; because the schema's building enumeration did not contain the misspelling, the model set the building to null, which silently dropped a requirement the student had stated (violating I5 in spirit). We added an explicit instruction: if the student clearly means a listed building, use it; if it is unclear which one, ask---and never drop a building the student asked for. With this rule, the misheard name is resolved to the correct building and the requirement survives (Section~\ref{sec:eval}).
+
+\subsection{Provider abstraction}
+Interpretation sits behind a single \texttt{Interpreter} function type. The Claude implementation uses the Anthropic SDK's \texttt{messages.parse} with a zod output format, low effort (interpretation is a light task), and server-side refusal fallbacks; the Groq implementation calls the OpenAI-compatible endpoint with a strict JSON schema derived from the same zod definition. Both map provider errors onto the same typed failures (unconfigured, refused, invalid output, rate limited, upstream), which the route translates into user-facing messages that always state that nothing was booked.

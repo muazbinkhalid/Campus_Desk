@@ -1,0 +1,38 @@
+\section{User Interface and 3D Visualisation}
+\label{sec:interface}
+
+The interface was designed to feel like a finished product rather than a coursework template, while keeping every booking-relevant state explicit. Figure~\ref{fig:screens} shows the main screens.
+
+\subsection{Visual system}
+All colours, radii, shadows, and type sizes are defined as design tokens (raw palette $\rightarrow$ semantic roles $\rightarrow$ utility classes) in a single stylesheet: a deep ink navy for structure, warm neutral ``paper'' surfaces, and one restrained electric-blue accent reserved for primary actions and the assistant. Headings use a serif display face; interface text uses a geometric sans. Components are built on shadcn/ui primitives with consistent buttons, cards, badges, inputs, and status indicators, and every page has designed loading, empty, and error states. Entrance animations are short and are disabled when the operating system requests reduced motion.
+
+\subsection{Procedural 3D rooms}
+The dashboard hero shows a rotating, draggable \emph{dollhouse} model of a study room, and every room card renders a small rotating model of \emph{its own} room. No external 3D assets are used: all geometry is generated from primitives with React Three Fiber~\cite{threejs,r3f}. Each model is derived from the room's data---the layout archetype (focus desk, round pod, group table, seminar table) determines the furniture, the capacity determines the number of chairs, and features add fixtures: a whiteboard, a wall display with a camera bar for video conferencing, felt panels for quiet rooms, a wider door with an accessibility sign for step-free access, a larger window for natural light, and floor power boxes. The hero adds exposed rafters, pendant lights that cast light, window light shafts, a bookshelf built with instanced meshes, and a lounge corner.
+
+\paragraph{Camera-dependent cutaway.} A closed box hides its own interior from most viewpoints. Each frame, the camera position is transformed into the model's local frame, and every wall whose outward normal faces the camera is replaced by a 0.22\,m stub (Figure~\ref{fig:cutaway}). As the model turns, walls drop and rise automatically, so the interior is always visible. The rule is a single dot product per wall and is unit-tested.
+
+\begin{figure}[t]
+  \input{figures/cutaway}
+  \caption{Top-down view of the cutaway rule. Walls whose outward normal points towards the camera (red, dashed) are lowered to stubs; the far walls (solid) remain, with their fixtures.}
+  \Description{A square room seen from above with a table and chairs. The back and left walls are drawn solid; the front and right walls are dashed red stubs. Arrows show wall normals and a camera outside the front-right corner. A formula states that a wall is cut away when the dot product of camera minus wall centre with the wall normal exceeds epsilon.}
+  \label{fig:cutaway}
+\end{figure}
+
+\paragraph{Performance and fallbacks.} Three.js is split into its own chunk and loaded lazily, only in the browser and only after a server-rendered SVG illustration of the room has been painted, so the page never flashes empty. Card models mount only while near the viewport and release their WebGL context when scrolled away, which keeps the number of contexts under browser limits. Rendering pauses when the hero is off-screen; on touch devices dragging is disabled so the page still scrolls; under reduced motion the models stay still. If WebGL is unavailable or the context is lost, the SVG illustration remains. All information in the 3D views is also available as text.
+
+\subsection{Accessibility}
+Controls are native buttons and links with visible focus rings, accessible names, and \texttt{aria-pressed} state for toggles; the chat transcript is an ARIA live log; status changes (listening, transcribing, booking failures) are announced; a skip link bypasses navigation; and decorative 3D canvases are hidden from assistive technology behind a descriptive label. These choices follow WCAG~2.2~\cite{w3c2023wcag}; a formal audit with assistive-technology users remains future work.
+
+\begin{figure*}[p]
+  \centering
+  \begin{subfigure}[b]{0.495\linewidth}\includegraphics[width=\linewidth]{figures/img/dashboard-3d-desktop.jpg}\caption{Dashboard with 3D hero and docked assistant.}\label{fig:s-dash}\end{subfigure}\hfill
+  \begin{subfigure}[b]{0.495\linewidth}\includegraphics[width=\linewidth]{figures/img/rooms-3d-models.jpg}\caption{Find a room: per-room 3D models and filters.}\label{fig:s-rooms}\end{subfigure}\\[6pt]
+  \begin{subfigure}[b]{0.495\linewidth}\includegraphics[width=\linewidth]{figures/img/m3-exact-review.jpg}\caption{Exact review card with expiry countdown.}\label{fig:s-review}\end{subfigure}\hfill
+  \begin{subfigure}[b]{0.495\linewidth}\includegraphics[width=\linewidth]{figures/img/m3-inspector.jpg}\caption{Developer inspector: policy and ranking scores.}\label{fig:s-insp}\end{subfigure}\\[6pt]
+  \begin{subfigure}[b]{0.40\linewidth}\includegraphics[width=\linewidth]{figures/img/m3-receipt.png}\caption{Receipt issued after commit and read-back.}\label{fig:s-receipt}\end{subfigure}\hfill
+  \begin{subfigure}[b]{0.26\linewidth}\includegraphics[width=\linewidth]{figures/img/hero-dragged.png}\caption{Hero after dragging: cutaway follows the camera.}\label{fig:s-drag}\end{subfigure}\hfill
+  \begin{subfigure}[b]{0.30\linewidth}\includegraphics[width=\linewidth]{figures/img/dashboard-3d-mobile.jpg}\caption{Mobile layout.}\label{fig:s-mobile}\end{subfigure}
+  \caption{Screens of the running prototype (live data from the engine; Groq as LLM provider). Panels (a)--(d) are desktop at 1440$\times$900; (g) is a 375-pixel-wide phone viewport.}
+  \Description{Seven screenshots: the dashboard with a rotating 3D room and assistant panel; the rooms page with 3D room cards; an exact review card with a Confirm booking button; the developer inspector with policy options and ranking scores; a receipt card with code; the 3D hero from another angle; and the mobile layout.}
+  \label{fig:screens}
+\end{figure*}

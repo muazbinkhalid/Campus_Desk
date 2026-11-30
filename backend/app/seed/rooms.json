@@ -1,0 +1,123 @@
+[
+  {
+    "id": "hl-204",
+    "name": "Reading Room 204",
+    "building": "Halden Library",
+    "floor": "Level 2",
+    "capacity": 2,
+    "features": [
+      "quiet",
+      "natural-light",
+      "power"
+    ],
+    "summary": "A bright two-person room overlooking the quad.",
+    "layout": "focus",
+    "tone": "sand"
+  },
+  {
+    "id": "hl-310",
+    "name": "Collaboration Studio 310",
+    "building": "Halden Library",
+    "floor": "Level 3",
+    "capacity": 6,
+    "features": [
+      "whiteboard",
+      "display",
+      "power",
+      "accessible"
+    ],
+    "summary": "Group table, wall display and floor-to-ceiling whiteboard.",
+    "layout": "group",
+    "tone": "sky"
+  },
+  {
+    "id": "mh-112",
+    "name": "Seminar Room 112",
+    "building": "Meridian Hall",
+    "floor": "Ground floor",
+    "capacity": 12,
+    "features": [
+      "display",
+      "video-conf",
+      "accessible",
+      "whiteboard"
+    ],
+    "summary": "Seminar layout with conferencing kit for hybrid sessions.",
+    "layout": "seminar",
+    "tone": "slate"
+  },
+  {
+    "id": "mh-221",
+    "name": "Focus Pod 221",
+    "building": "Meridian Hall",
+    "floor": "Level 2",
+    "capacity": 3,
+    "features": [
+      "quiet",
+      "power"
+    ],
+    "summary": "Acoustic pod for short, focused study sessions.",
+    "layout": "pod",
+    "tone": "sage"
+  },
+  {
+    "id": "nc-015",
+    "name": "Commons Room 015",
+    "building": "North Commons",
+    "floor": "Lower ground",
+    "capacity": 8,
+    "features": [
+      "whiteboard",
+      "display",
+      "power"
+    ],
+    "summary": "Large project room close to the café.",
+    "layout": "group",
+    "tone": "sand"
+  },
+  {
+    "id": "nc-120",
+    "name": "Garden Study 120",
+    "building": "North Commons",
+    "floor": "Ground floor",
+    "capacity": 4,
+    "features": [
+      "natural-light",
+      "accessible",
+      "power"
+    ],
+    "summary": "Garden-facing room with step-free access.",
+    "layout": "pod",
+    "tone": "sage"
+  },
+  {
+    "id": "hl-402",
+    "name": "Archive Carrel 402",
+    "building": "Halden Library",
+    "floor": "Level 4",
+    "capacity": 1,
+    "features": [
+      "quiet",
+      "power"
+    ],
+    "summary": "Single-desk carrel on the silent study floor.",
+    "layout": "focus",
+    "tone": "slate"
+  },
+  {
+    "id": "mh-305",
+    "name": "Project Lab 305",
+    "building": "Meridian Hall",
+    "floor": "Level 3",
+    "capacity": 10,
+    "features": [
+      "display",
+      "whiteboard",
+      "video-conf",
+      "power"
+    ],
+    "summary": "Configurable lab with twin displays for group critiques.",
+    "layout": "seminar",
+    "tone": "sky"
+  }
+]

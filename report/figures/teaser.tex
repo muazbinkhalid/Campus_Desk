@@ -1,0 +1,28 @@
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  stage/.style={card, minimum width=2.25cm, minimum height=1.25cm, text width=2.05cm},
+  num/.style={circle, fill=#1, text=white, font=\sffamily\scriptsize\bfseries, inner sep=1.3pt, minimum size=4.2mm},
+  x=1cm, y=1cm]
+  % Zones
+  \fill[violetsoft, rounded corners=8pt] (-0.35,-1.05) rectangle (5.55,1.35);
+  \fill[electricsoft, rounded corners=8pt] (5.75,-1.05) rectangle (14.15,1.35);
+  \node[font=\sffamily\scriptsize\bfseries, text=violet, anchor=north west] at (-0.25,1.3) {LANGUAGE MODEL: interprets, never decides};
+  \node[font=\sffamily\scriptsize\bfseries, text=electric, anchor=north west] at (5.85,1.3) {POLICY ENGINE: validates, decides, commits};
+
+  \node[stage] (s1) at (1.0,0) {\textbf{Request}\\[-1pt]{\scriptsize text or voice}};
+  \node[stage] (s2) at (4.15,0) {\textbf{Clarification}\\[-1pt]{\scriptsize ask, never guess}};
+  \node[stage] (s3) at (7.15,0) {\textbf{Exact review}\\[-1pt]{\scriptsize expiring offer}};
+  \node[stage, fill=ink, text=white, draw=ink] (s4) at (10.15,0) {\textbf{Confirmation}\\[-1pt]{\scriptsize\color{white!80} explicit, exact}};
+  \node[stage, fill=okgreensoft, draw=okgreen!60] (s5) at (13.0,0) {\textbf{Receipt}\\[-1pt]{\scriptsize after read-back}};
+
+  \foreach \a/\b in {s1/s2,s2/s3,s3/s4,s4/s5} \draw[flow] (\a) -- (\b);
+  \foreach \s/\n/\c in {s1/1/violet,s2/2/violet,s3/3/electric,s4/4/ink,s5/5/okgreen}
+    \node[num=\c] at (\s.north west) {\n};
+
+  % Not-a-booking annotations
+  \node[lab, align=center] at (4.15,-0.85) {suggestions $\neq$ booking};
+  \node[lab, align=center] at (7.15,-0.85) {review $\neq$ booking};
+  \draw[okgreen, line width=0.8pt, rounded corners=2pt] (10.15,-0.65) -- (10.15,-0.85) -- (10.45,-0.85);
+  \node[lab, anchor=west, text=okgreen] at (10.5,-0.85) {\textbf{only this step writes}};
+\end{tikzpicture}}

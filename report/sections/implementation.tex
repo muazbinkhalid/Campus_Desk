@@ -1,0 +1,34 @@
+\section{Implementation}
+\label{sec:implementation}
+
+\subsection{Technology stack}
+Table~\ref{tab:stack} lists the main technologies. The frontend is about 6{,}900 lines of TypeScript (excluding tests); the engine is about 1{,}100 lines of Python.
+
+\begin{table}[t]
+  \caption{Technology stack.}
+  \label{tab:stack}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l X@{}}
+    \toprule
+    \textbf{Layer} & \textbf{Technologies} \\
+    \midrule
+    Web application & Next.js 16 (App Router, React 19, server components), TypeScript, Tailwind CSS v4, shadcn/ui and Radix primitives, Motion \\
+    3D & three.js, React Three Fiber, Drei; procedural geometry only; lazy-loaded chunk with SVG fallback \\
+    Language models & Anthropic SDK (Claude, default) and Groq (\texttt{openai/gpt-oss-120b}); zod schemas for structured output \\
+    Speech & Groq Whisper \texttt{large-v3-turbo} (server), Web Speech API (fallback recognition, synthesis), MediaRecorder \\
+    Engine & Python 3.13, FastAPI, Pydantic v2, SQLite (WAL, \texttt{BEGIN IMMEDIATE}, triggers), Uvicorn \\
+    Testing & Vitest and Testing Library (frontend), pytest with FastAPI's test client (engine) \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Code organisation}
+\begin{sloppypar}
+The public repository (\url{https://github.com/muazbinkhalid/Campus_Desk}) contains two applications. \texttt{web/} holds the Next.js app: \texttt{src/app} (pages and API routes), \texttt{src/components} (shell, chat, rooms, 3D, inspector), \texttt{src/server} (interpreters, engine client, sessions, transcription), and \texttt{src/lib} (shared schemas, formatting, speech hooks). \texttt{backend/} holds the engine: \texttt{settings.py}, \texttt{db.py} (schema, seeding, transactions), \texttt{policy.py} (rules and ranking), \texttt{engine.py} (sessions, validation, offers, confirmation, inspector), \texttt{main.py} (FastAPI routes), and a JSON seed of the simulated inventory. Secrets live only in git-ignored environment files; templates (\texttt{.env.example}) document every variable.
+\end{sloppypar}
+
+\subsection{Security measures}
+Beyond the invariants of Table~\ref{tab:invariants}, the prototype applies conventional web hardening: model and engine credentials are server-only (a scan of the production client bundle found no key material or provider URLs); the session cookie is \texttt{httpOnly} and \texttt{SameSite=Strict}; every state-changing route rejects cross-origin requests; request bodies are validated with schemas and size limits; the assistant and transcription routes are rate-limited; provider error bodies are never echoed to clients; and logs record event types, counts, and timings but not message content.
+
+\subsection{Testing}
+The project has 134 automated tests: 28 engine tests (pytest) and 106 frontend tests in 10 Vitest files. Engine tests cover every booking rule, the full review--confirm--receipt flow, idempotent replay, superseded, expired, and conflicting confirmations, cross-session access, a six-way concurrent race, the overlap trigger, policy behaviour, inspector gating, and deterministic simulation. Frontend tests cover request filtering, the layout geometry of the 3D models (chair counts, chairs facing tables, cutaway decisions), the assistant route with injected interpreters and engine clients (validation, rate limiting, CSRF, error mapping, conversation reset), both interpreters against fake providers (schema violations, refusals, truncation, HTTP errors), the booking-claim guard, the transcription route and Whisper client, and the chat panel's review, confirmation, double-click, stale, retry, text-to-speech, and voice-input behaviour. Type checking, linting, and a production build run cleanly.

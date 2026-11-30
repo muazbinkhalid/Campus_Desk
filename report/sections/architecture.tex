@@ -1,0 +1,17 @@
+\section{System Architecture}
+\label{sec:architecture}
+
+Figure~\ref{fig:architecture} shows the three-tier architecture and its trust boundaries. The \textbf{browser} runs a Next.js~16 React application. It renders the dashboard, the 3D room models, the chat panel, the review and receipt cards, and the voice controls, and it talks only to the web tier's own \texttt{/api} routes. The \textbf{Next.js server} holds the model-provider keys, the session cookie, and the integration code. It calls the configured LLM to interpret messages, calls Groq Whisper to transcribe speech, and forwards every booking-related action to the engine with a shared secret token. The \textbf{policy engine} is a FastAPI service over SQLite. It is the single authority for rules, availability, request versions, offers, and bookings, and it is the only component that can write a booking.
+
+\begin{figure}[t]
+  \input{figures/architecture}
+  \caption{Architecture and trust boundaries. The browser never reaches a model provider or the engine directly. The interpreter has no tools and never sees room inventory. Only the engine's confirmation path writes bookings, inside a serialized SQLite transaction guarded by an overlap trigger.}
+  \Description{Three large dashed regions from left to right: Browser, Next.js server, and Policy engine, with an External model providers region on top. Arrows lead from browser components to API routes, from the interpreter to Claude and Groq, from the transcriber to Groq Whisper, and from the session component to FastAPI, which uses rules, ranking, and offers/confirmation before writing to SQLite.}
+  \label{fig:architecture}
+\end{figure}
+
+\paragraph{Why two server tiers?} Splitting the web tier from the engine keeps business logic out of the frontend codebase (requirement N4) and lets the engine be tested, benchmarked, and reasoned about in isolation. It also makes the trust boundary explicit: whatever an LLM produces, it reaches the engine only as a plain request object, through the same validation as any other client input.
+
+\paragraph{Request lifecycle.} A typical chat turn proceeds as follows. (1)~The browser posts the transcript---not the request state---to \texttt{/api/assistant}. (2)~The web tier resolves the student's session from an \texttt{httpOnly}, \texttt{SameSite=Strict} cookie and fetches the stored request and its version from the engine. (3)~The interpreter asks the LLM for a schema-constrained interpretation, given the transcript, today's date in the campus time zone, the list of buildings and features, and the current request. (4)~The web tier sends the proposed request to the engine, which validates it, versions it, and returns either the missing fields, validation issues, or the rooms that satisfy every requirement. (5)~The web tier guards the model's reply, appends a sentence that states the engine's result, and returns a typed turn to the browser. Review and confirmation are separate, explicit calls that involve no model at all.
+
+\paragraph{Configuration and providers.} Claude is the default provider, as required by the project brief; Groq (\texttt{openai/gpt-oss-120b}) can be selected with one environment variable. Both share the same prompt, schema, and validation, so switching providers changes only interpretation quality, never the safety properties. Inspector routes return \texttt{404} unless an explicit flag is set, and they are not linked from student navigation.

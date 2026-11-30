@@ -1,0 +1,24 @@
+\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=3 by 1, horizontal sep=1.35cm}, cdplot, height=4.4cm]
+  % (a) LLM turn latency
+  \nextgroupplot[width=0.43\linewidth, ybar, bar width=3.2pt, ymin=0, ymax=2000, xmin=0.3, xmax=20.7,
+    xtick={1,5,10,15,20}, xlabel={labelled request (sorted)}, ylabel={turn latency (ms)},
+    title={(a) Assistant turn, Groq}]
+    \addplot[fill=violet!70, draw=none] coordinates {(1,617)(2,810)(3,874)(4,1022)(5,1107)(6,1133)(7,1170)(8,1180)(9,1189)(10,1205)(11,1217)(12,1265)(13,1266)(14,1433)(15,1465)(16,1501)(17,1545)(18,1566)(19,1701)(20,1703)};
+    \draw[danger, dashed, line width=0.7pt] (axis cs:0.3,1211) -- (axis cs:20.7,1211) node[pos=0.02, above, anchor=south west, font=\sffamily\scriptsize, text=danger] {median 1211\,ms};
+  % (b) WER by voice
+  \nextgroupplot[width=0.27\linewidth, ybar, bar width=12pt, ymin=0, ymax=4, symbolic x coords={US,UK,IN}, xtick=data,
+    ylabel={WER (\%)}, nodes near coords, nodes near coords style={/pgf/number format/.cd, fixed, precision=1},
+    title={(b) Speech, by voice}, enlarge x limits=0.3]
+    \addplot[fill=okgreen!75, draw=none] coordinates {(US,0.0)(UK,1.49)(IN,2.99)};
+  % (c) Engine latency
+  \nextgroupplot[width=0.32\linewidth, ybar, bar width=7pt, ymin=0, ymax=0.6, symbolic x coords={update,offer,confirm}, xtick=data,
+    ylabel={latency (ms)}, title={(c) Engine operation},
+    legend style={at={(0.02,0.98)}, anchor=north west}, enlarge x limits=0.25,
+    yticklabel style={/pgf/number format/.cd, fixed, precision=1}]
+    \addplot[fill=electric!55, draw=none] coordinates {(update,0.22)(offer,0.26)(confirm,0.20)};
+    \addplot[fill=ink, draw=none] coordinates {(update,0.32)(offer,0.34)(confirm,0.36)};
+    \legend{p50,p95}
+\end{groupplot}
+\end{tikzpicture}

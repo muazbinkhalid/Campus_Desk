@@ -1,0 +1,35 @@
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
+
+# Local tooling (absolute paths, session config)
+.claude/
+
+# Secrets — only the .env.example templates are committed
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Web
+web/node_modules/
+web/.next/
+web/out/
+web/next-env.d.ts
+web/*.tsbuildinfo
+
+# Engine
+backend/.venv/
+backend/data/
+**/__pycache__/
+**/.pytest_cache/
+
+# Report build intermediates
+report/*.aux
+report/*.log
+report/*.bbl
+report/*.blg
+report/*.out

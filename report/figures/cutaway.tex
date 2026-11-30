@@ -1,0 +1,23 @@
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm, font=\sffamily\scriptsize]
+  % floor
+  \fill[paper] (-2,-1.5) rectangle (2,1.5);
+  % back & left walls (kept)
+  \fill[inkmid] (-2.15,1.5) rectangle (2.15,1.65);
+  \fill[inkmid] (-2.15,-1.65) rectangle (-2,1.65);
+  % front & right walls (cut away -> stubs)
+  \draw[danger, line width=1.1pt, dash pattern=on 3pt off 2pt] (-2.15,-1.58) -- (2.15,-1.58);
+  \draw[danger, line width=1.1pt, dash pattern=on 3pt off 2pt] (2.08,-1.65) -- (2.08,1.65);
+  % furniture hint
+  \fill[white, draw=paperdark, rounded corners=1pt] (-0.9,-0.35) rectangle (0.9,0.35);
+  \foreach \x in {-0.6,0,0.6} {\fill[inklight] (\x-0.15,0.45) rectangle (\x+0.15,0.75); \fill[inklight] (\x-0.15,-0.75) rectangle (\x+0.15,-0.45);}
+  % normals
+  \draw[->, electric, line width=0.7pt] (0,1.65) -- (0,2.2) node[above] {$\mathbf{n}_{\text{back}}$};
+  \draw[->, danger, line width=0.7pt] (0,-1.65) -- (0,-2.2) node[below] {$\mathbf{n}_{\text{front}}$};
+  \draw[->, danger, line width=0.7pt] (2.15,0) -- (2.7,0) node[right] {$\mathbf{n}_{\text{right}}$};
+  % camera
+  \node[draw=ink, fill=ink, text=white, rounded corners=2pt, inner sep=2pt] (cam) at (4.0,-2.6) {camera};
+  \draw[dflow] (cam) -- (0.3,-0.2);
+  \node[lab, align=left, anchor=west] at (2.9,1.2) {wall $w$ is cut away when\\ $(\mathbf{p}_{\text{cam}} - \mathbf{c}_w)\cdot\mathbf{n}_w > \varepsilon$};
+  \node[lab, anchor=west] at (2.9,0.45) {\textcolor{inkmid}{\rule{8pt}{3pt}} full wall \quad \textcolor{danger}{- - -} 0.22\,m stub};
+\end{tikzpicture}

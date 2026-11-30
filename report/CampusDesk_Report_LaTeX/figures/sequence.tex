@@ -1,0 +1,36 @@
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  actor/.style={card, minimum width=2.1cm, font=\sffamily\scriptsize\bfseries},
+  msg/.style={->, line width=0.7pt, draw=inkmid},
+  ret/.style={->, line width=0.6pt, draw=inklight, dashed},
+  m/.style={font=\sffamily\tiny, fill=white, inner sep=1pt, text=ink},
+  act/.style={fill=electricsoft, draw=electric!50, line width=0.4pt},
+  x=1cm,y=1cm]
+  \foreach \n/\x/\t in {st/0/Student, br/2.8/Browser, nx/5.6/Next.js server, en/8.6/Policy engine, db/11.6/SQLite}
+    {\node[actor] (\n) at (\x,0) {\t}; \draw[line width=0.5pt, draw=paperdark, dash pattern=on 2pt off 2pt] (\x,-0.35) -- (\x,-12.3);}
+
+  \draw[msg] (0,-0.9) -- node[m, above] {presses \textbf{Confirm booking}} (2.8,-0.9);
+  \node[lab, align=left, anchor=west] at (2.95,-1.3) {button disabled; one key per card};
+  \draw[msg] (2.8,-1.8) -- node[m, above] {POST /api/booking/confirm \{offerId, key\}} (5.6,-1.8);
+  \node[lab, align=left, anchor=west] at (5.75,-2.2) {same-origin check; session cookie};
+  \draw[msg] (5.6,-2.7) -- node[m, above] {POST /v1/offers/\{id\}/confirm + token} (8.6,-2.7);
+  \fill[act] (8.5,-3.05) rectangle (8.7,-8.15);
+  \draw[msg] (8.6,-3.2) -- node[m, above] {\texttt{BEGIN IMMEDIATE} (write lock)} (11.6,-3.2);
+  \node[card, font=\sffamily\tiny, align=left, text width=2.75cm, anchor=north west, fill=paper] at (8.85,-3.45)
+    {checks, in order:\\ 1 offer belongs to session\\ 2 status = active\\ 3 not expired, start not passed\\ 4 request version unchanged\\ 5 room still fits group\\ 6 slot still free};
+  \draw[msg] (8.6,-6.0) -- node[m, above] {INSERT booking (trigger re-checks overlap)} (11.6,-6.0);
+  \draw[msg] (8.6,-6.65) -- node[m, above] {UPDATE offer $\rightarrow$ consumed; COMMIT} (11.6,-6.65);
+  \draw[msg] (8.6,-7.4) -- node[m, above] {SELECT committed row (read-back)} (11.6,-7.4);
+  \draw[ret] (11.6,-7.85) -- node[m, above] {row} (8.6,-7.85);
+  \draw[ret] (8.6,-8.45) -- node[m, above] {200 \{receipt, replayed\}} (5.6,-8.45);
+  \draw[ret] (5.6,-9.0) -- node[m, above] {200 receipt} (2.8,-9.0);
+  \draw[ret] (2.8,-9.6) -- node[m, above] {receipt card + spoken summary} (0,-9.6);
+
+  % alt frame
+  \draw[draw=danger!60, line width=0.6pt, rounded corners=3pt] (-0.9,-10.35) rectangle (12.7,-12.15);
+  \node[fill=danger!80, text=white, font=\sffamily\tiny\bfseries, inner sep=2pt, anchor=north west] at (-0.9,-10.35) {alt: any check fails};
+  \draw[msg] (8.6,-10.95) -- node[m, above] {UPDATE offer status + reason; COMMIT \textbf{(no booking row)}} (11.6,-10.95);
+  \draw[ret] (8.6,-11.55) -- node[m, above] {409 offer\_superseded | offer\_expired | slot\_taken} (2.8,-11.55);
+  \draw[ret] (2.8,-11.95) -- node[m, above] {``nothing was booked''} (0,-11.95);
+\end{tikzpicture}}

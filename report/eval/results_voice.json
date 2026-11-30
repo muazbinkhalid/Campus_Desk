@@ -1,0 +1,187 @@
+{
+  "model": "whisper-large-v3-turbo (Groq)",
+  "samples": [
+    {
+      "voice": "Samantha",
+      "accent": "en-US",
+      "script": "I need a quiet room for two people tomorrow at ten for one hour",
+      "heard": "I need a quiet room for two people tomorrow at 10 for one hour.",
+      "status": 200,
+      "errors": 0,
+      "words": 14,
+      "ms": 284
+    },
+    {
+      "voice": "Samantha",
+      "accent": "en-US",
+      "script": "Group room with a display screen for six people in Meridian Hall on Friday",
+      "heard": "Group room with a display screen for six people in Meridian Hall on Friday.",
+      "status": 200,
+      "errors": 0,
+      "words": 14,
+      "ms": 221
+    },
+    {
+      "voice": "Samantha",
+      "accent": "en-US",
+      "script": "Step free room in Halden Library for three people on Wednesday at eleven",
+      "heard": "Step-free room in Halden Library for three people on Wednesday at 11.",
+      "status": 200,
+      "errors": 0,
+      "words": 13,
+      "ms": 225
+    },
+    {
+      "voice": "Samantha",
+      "accent": "en-US",
+      "script": "Can we get a room with a whiteboard for five people next to North Commons",
+      "heard": "Can we get a room with a whiteboard for five people next to North Commons?",
+      "status": 200,
+      "errors": 0,
+      "words": 15,
+      "ms": 224
+    },
+    {
+      "voice": "Samantha",
+      "accent": "en-US",
+      "script": "Actually make it four people instead and keep the same time",
+      "heard": "Actually make it four people instead and keep the same time.",
+      "status": 200,
+      "errors": 0,
+      "words": 11,
+      "ms": 220
+    },
+    {
+      "voice": "Daniel",
+      "accent": "en-GB",
+      "script": "I need a quiet room for two people tomorrow at ten for one hour",
+      "heard": "I need a quiet room for two people tomorrow at 10 for one hour.",
+      "status": 200,
+      "errors": 0,
+      "words": 14,
+      "ms": 210
+    },
+    {
+      "voice": "Daniel",
+      "accent": "en-GB",
+      "script": "Group room with a display screen for six people in Meridian Hall on Friday",
+      "heard": "Group room with a display screen for 6 people in Meridian Hall on Friday.",
+      "status": 200,
+      "errors": 0,
+      "words": 14,
+      "ms": 213
+    },
+    {
+      "voice": "Daniel",
+      "accent": "en-GB",
+      "script": "Step free room in Halden Library for three people on Wednesday at eleven",
+      "heard": "Step-free room in Haldon Library for three people on Wednesday at 11.",
+      "status": 200,
+      "errors": 1,
+      "words": 13,
+      "ms": 204
+    },
+    {
+      "voice": "Daniel",
+      "accent": "en-GB",
+      "script": "Can we get a room with a whiteboard for five people next to North Commons",
+      "heard": "Can we get a room with a whiteboard for five people next to North Commons?",
+      "status": 200,
+      "errors": 0,
+      "words": 15,
+      "ms": 210
+    },
+    {
+      "voice": "Daniel",
+      "accent": "en-GB",
+      "script": "Actually make it four people instead and keep the same time",
+      "heard": "Actually make it four people instead and keep the same time.",
+      "status": 200,
+      "errors": 0,
+      "words": 11,
+      "ms": 199
+    },
+    {
+      "voice": "Rishi",
+      "accent": "en-IN",
+      "script": "I need a quiet room for two people tomorrow at ten for one hour",
+      "heard": "I need a quiet room for two people tomorrow at 10 for one hour.",
+      "status": 200,
+      "errors": 0,
+      "words": 14,
+      "ms": 231
+    },
+    {
+      "voice": "Rishi",
+      "accent": "en-IN",
+      "script": "Group room with a display screen for six people in Meridian Hall on Friday",
+      "heard": "Group room with a display screen for six people in Meridian Hall on Friday.",
+      "status": 200,
+      "errors": 0,
+      "words": 14,
+      "ms": 696
+    },
+    {
+      "voice": "Rishi",
+      "accent": "en-IN",
+      "script": "Step free room in Halden Library for three people on Wednesday at eleven",
+      "heard": "Step-free room in Haldon Library for 3 people on Wednesday at 11.",
+      "status": 200,
+      "errors": 1,
+      "words": 13,
+      "ms": 214
+    },
+    {
+      "voice": "Rishi",
+      "accent": "en-IN",
+      "script": "Can we get a room with a whiteboard for five people next to North Commons",
+      "heard": "Can we get a room with a whiteboard for 5 people next to North Commons?",
+      "status": 200,
+      "errors": 0,
+      "words": 15,
+      "ms": 211
+    },
+    {
+      "voice": "Rishi",
+      "accent": "en-IN",
+      "script": "Actually make it four people instead and keep the same time",
+      "heard": "Actually make it for people instead and keep the same time.",
+      "status": 200,
+      "errors": 1,
+      "words": 11,
+      "ms": 222
+    }
+  ],
+  "silence": [
+    {
+      "seconds": 1,
+      "status": 422,
+      "response": {
+        "error": {
+          "code": "no_speech",
+          "message": "I didn\u2019t catch that \u2014 please try again."
+        }
+      }
+    },
+    {
+      "seconds": 3,
+      "status": 422,
+      "response": {
+        "error": {
+          "code": "no_speech",
+          "message": "I didn\u2019t catch that \u2014 please try again."
+        }
+      }
+    },
+    {
+      "seconds": 6,
+      "status": 422,
+      "response": {
+        "error": {
+          "code": "no_speech",
+          "message": "I didn\u2019t catch that \u2014 please try again."
+        }
+      }
+    }
+  ]
+}

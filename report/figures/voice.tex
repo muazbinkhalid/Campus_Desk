@@ -1,0 +1,27 @@
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  st/.style={card, text width=2.0cm, minimum height=1.35cm, font=\sffamily\scriptsize},
+  x=1cm,y=1cm]
+  % input row
+  \node[st] (mic) at (0,0) {\textbf{Microphone}\\ tap to start/stop\\{\tiny Esc cancels}};
+  \node[st] (rec) at (2.6,0) {\textbf{MediaRecorder}\\ webm/opus or mp4\\{\tiny + level meter}};
+  \node[st, fill=warnsoft, draw=warn!50] (sil) at (5.2,0) {\textbf{Silence gate}\\ peak $<$ 0.05\\ $\Rightarrow$ not uploaded};
+  \node[st] (route) at (7.8,0) {\textbf{/api/transcribe}\\ same-origin, rate\\ limit, type, size};
+  \node[st, fill=violetsoft, draw=violet!55] (wh) at (10.4,0) {\textbf{Whisper}\\ large-v3-turbo\\{\tiny vocabulary prompt}};
+  \node[st, fill=warnsoft, draw=warn!50] (hal) at (13.0,0) {\textbf{Hallucination}\\ \textbf{filter}\\{\tiny ``Thank you.'' $\Rightarrow$ none}};
+  \foreach \a/\b in {mic/rec,rec/sil,sil/route,route/wh,wh/hal} \draw[flow] (\a) -- (\b);
+
+  % fallback (browser recogniser)
+  \node[st, fill=paper, text width=2.6cm] (sr) at (2.6,-2.1) {\textbf{Browser recognition}\\{\tiny fallback when no server key;}\\{\tiny live interim text}};
+  \draw[dflow] (mic.south) |- (sr.west);
+
+  % to dialogue
+  \node[st, fill=electricsoft, draw=electric!55, text width=2.6cm] (msg) at (10.4,-2.1) {\textbf{User message}\\ {\tiny marked ``Voice''; same}\\{\tiny pipeline as typed text}};
+  \draw[flow] (hal.south) |- (msg.east);
+  \draw[dflow] (sr.east) -- node[lab, above] {transcript} (msg.west);
+
+  % output
+  \node[st, fill=okgreensoft, draw=okgreen!55, text width=3.9cm] (tts) at (5.2,-3.75) {\textbf{Speech synthesis} (on-device)\\{\tiny replies, reviews and receipts; auto-read}\\{\tiny toggle; paused while recording}};
+  \draw[flow] (msg.south) |- node[lab, above, pos=0.72] {reply / review / receipt} (tts.east);
+\end{tikzpicture}}

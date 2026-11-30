@@ -1,0 +1,23 @@
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  st/.style={card, text width=2.15cm, minimum height=1.55cm, font=\sffamily\scriptsize},
+  x=1cm,y=1cm]
+  \node[st] (in) at (0,0) {\textbf{Transcript}\\ text or voice\\{\tiny last 30 turns}};
+  \node[st, fill=paper] (ctx) at (2.75,0) {\textbf{Context}\\ rules $\cdot$ today\\ buildings $\cdot$ features\\ stored request};
+  \node[st, fill=violetsoft, draw=violet!55] (llm) at (5.5,0) {\textbf{LLM}\\ structured output\\{\tiny Claude or Groq}};
+  \node[st, fill=violetsoft, draw=violet!55] (zod) at (8.25,0) {\textbf{Re-validate}\\ zod schema\\{\tiny enums, types}};
+  \node[st, fill=electricsoft, draw=electric!55] (eng) at (11.0,0) {\textbf{Engine}\\ rules $\cdot$ version\\ candidates};
+  \node[st, fill=okgreensoft, draw=okgreen!55] (out) at (13.75,0) {\textbf{Turn}\\ guarded reply\\ + engine result};
+  \foreach \a/\b in {in/ctx,ctx/llm,llm/zod,zod/eng,eng/out} \draw[flow] (\a) -- (\b);
+
+  % failure exits
+  \node[risk, font=\sffamily\tiny, text width=2.0cm] (f1) at (5.5,-1.75) {refusal / truncation\\$\rightarrow$ typed error};
+  \node[risk, font=\sffamily\tiny, text width=2.0cm] (f2) at (8.25,-1.75) {schema violation\\$\rightarrow$ \texttt{invalid\_output}};
+  \node[note, font=\sffamily\tiny, text width=2.0cm] (f3) at (11.0,-1.75) {rule violation\\$\rightarrow$ field cleared + issue};
+  \node[note, font=\sffamily\tiny, text width=2.0cm] (f4) at (13.75,-1.75) {booking claim\\$\rightarrow$ reply replaced};
+  \foreach \a/\b in {llm/f1,zod/f2,eng/f3,out/f4} \draw[dflow] (\a) -- (\b);
+
+  \draw[decorate, decoration={brace, amplitude=4pt, mirror}, draw=violet] (4.35,-2.4) -- (9.4,-2.4) node[midway, below=4pt, lab, text=violet] {untrusted model output};
+  \draw[decorate, decoration={brace, amplitude=4pt, mirror}, draw=electric] (9.85,-2.4) -- (14.9,-2.4) node[midway, below=4pt, lab, text=electric] {deterministic decisions};
+\end{tikzpicture}}

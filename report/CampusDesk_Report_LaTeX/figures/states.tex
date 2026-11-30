@@ -1,0 +1,22 @@
+\centering
+\resizebox{0.92\linewidth}{!}{%
+\begin{tikzpicture}[
+  state/.style={card, rounded corners=9pt, minimum width=2.3cm, minimum height=0.9cm, font=\sffamily\small\bfseries},
+  term/.style={state, double, double distance=1.2pt},
+  tr/.style={->, line width=0.75pt, draw=inkmid},
+  tl/.style={font=\sffamily\tiny, text=muted, align=center, fill=white, inner sep=1.5pt},
+  x=1cm,y=1cm]
+  \node[circle, fill=ink, minimum size=3mm, inner sep=0] (start) at (-3.2,0) {};
+  \node[state, fill=electricsoft, draw=electric!60] (active) at (0,0) {active};
+  \node[term, fill=okgreensoft, draw=okgreen!70] (consumed) at (6.6,1.9) {consumed};
+  \node[term, fill=paper, draw=paperdark] (superseded) at (6.6,0.0) {superseded};
+  \node[term, fill=paper, draw=paperdark] (expired) at (6.6,-1.9) {expired};
+  \node[term, fill=dangersoft, draw=danger!60] (rejected) at (0,-2.6) {rejected};
+
+  \draw[tr] (start) -- node[tl, above] {review a room\\[-1pt]\texttt{create\_offer}} (active);
+  \draw[tr] (active) to[out=40,in=180] node[tl, above, pos=0.55] {explicit confirm, all checks pass\\[-1pt]\textbf{(only path that writes a booking)}} (consumed);
+  \draw[tr] (active) -- node[tl, above=1pt] {request changed $\cdot$ new review\\[-1pt]conversation cleared $\cdot$ version mismatch} (superseded);
+  \draw[tr] (active) to[out=-35,in=180] node[tl, below, pos=0.55] {TTL elapsed or start time passed} (expired);
+  \draw[tr] (active) -- node[tl, left] {slot taken $\cdot$\\ capacity changed} (rejected);
+  \draw[tr] (consumed.east) to[out=0,in=60,looseness=6] node[tl, right] {same key:\\ replay receipt} (consumed.north);
+\end{tikzpicture}}
