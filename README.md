@@ -8,7 +8,7 @@ Conversational study-room booking prototype for a university semester project.
 | --- | --- |
 | Maaz bin Khalid | 01-134241-023 |
 | Rana Muhammad Ahmed | 01-134241-039 |
-| Ihtisham Shiraz | 01-134241-016 |
+| Ihtisham Sheraz | 01-134241-016 |
 | Mughees Zaeem | 01-134241-058 |
 
 **Workflow (applies to every milestone):** Request → Clarification → Exact review → Explicit confirmation → Receipt.
